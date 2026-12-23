@@ -892,15 +892,12 @@ function summarizeTypes(types, withMgmt) {
 }
 
 function scoreItem(c, s) {
-  const sumPts = Math.max(4, Math.min(24, Math.round(24 - Math.max(0, c.sum - 62) * 0.34)));
-  const worst = Math.max(c.nam, c.dogok);
-  const balPts = worst <= 40 ? 16 : worst <= 45 ? 14 : worst <= 52 ? 11 : worst <= 60 ? 8 : worst <= 70 ? 4 : 1;
-  const commute = sumPts + balPts;
+  const commute = Math.max(5, Math.min(40, Math.round(40 - Math.max(0, c.sum - 62) * 0.55)));
   const areaPts = s.maxEx >= 80 ? 22 : s.maxEx >= 58 ? 19 : s.maxEx >= 49 ? 15 : s.maxEx >= 44 ? 11 : s.maxEx >= 36 ? 8 : 5;
   const typePts = c.cat === 'new' ? 8 : 4;
   const space = areaPts + typePts;
   const cost = s.minDepK <= 280000 ? 30 : s.minDepK <= 330000 ? 27 : s.minDepK <= 380000 ? 23 : s.minDepK <= 420000 ? 19 : s.minDepK <= 460000 ? 14 : 10;
-  return { commute, sumPts, balPts, space, areaPts, typePts, cost, total: commute + space + cost };
+  return { commute, space, areaPts, typePts, cost, total: commute + space + cost };
 }
 
 function getVisible() {
