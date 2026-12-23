@@ -828,8 +828,11 @@ function isBudgetFiltered() {
   return getEffectiveMaxDepK() < 500000;
 }
 
+function fmtEokNum(depK) {
+  return (depK / 100000).toFixed(2).replace(/\.?0+$/, '');
+}
 function fmtEok(depK) {
-  return (depK / 100000).toFixed(2) + '억';
+  return fmtEokNum(depK) + '억';
 }
 function fmtMan(k) {
   return Math.round(k / 10).toLocaleString('ko-KR') + '만';
@@ -866,12 +869,12 @@ function summarizeTypes(types, withMgmt) {
   const minPy = Math.min(...pys);
   const maxPy = Math.max(...pys);
   const count = types.reduce((s, t) => s + t.u, 0);
-  const depRangeEok = minDepK === maxDepK ? fmtEok(minDepK) : `${(minDepK / 100000).toFixed(2)}~${fmtEok(maxDepK)}`;
+  const depRangeEok = minDepK === maxDepK ? fmtEok(minDepK) : `${fmtEokNum(minDepK)}~${fmtEok(maxDepK)}`;
   const downRange = minDepK === maxDepK ? fmtMan(minDepK * 0.1) : `${Math.round(minDepK * 0.01).toLocaleString('ko-KR')}~${fmtMan(maxDepK * 0.1)}`;
-  const loan60Range = minDepK === maxDepK ? fmtEok(minDepK * 0.6) : `${(minDepK * 0.6 / 100000).toFixed(2)}~${fmtEok(maxDepK * 0.6)}`;
+  const loan60Range = minDepK === maxDepK ? fmtEok(minDepK * 0.6) : `${fmtEokNum(minDepK * 0.6)}~${fmtEok(maxDepK * 0.6)}`;
   const split70Min = Math.round(minDepK * 0.7);
   const split70Max = Math.round(maxDepK * 0.7);
-  const split70Eok = minDepK === maxDepK ? fmtEok(split70Min) : `${(split70Min / 100000).toFixed(2)}~${fmtEok(split70Max)}`;
+  const split70Eok = minDepK === maxDepK ? fmtEok(split70Min) : `${fmtEokNum(split70Min)}~${fmtEok(split70Max)}`;
   const pyRange = minPy === maxPy ? `${maxPy.toFixed(1)}평` : `${minPy.toFixed(1)}~${maxPy.toFixed(1)}평`;
 
   const pMin = calcMonthlyParts(minDepK, withMgmt);
@@ -959,10 +962,10 @@ function syncBudgetUI() {
   } else if (budgetMode === 'monthly') {
     valMon.textContent = `${fmtMan1(maxMonthlyMan)}↓`;
     valMon.classList.remove('dim');
-    valDep.textContent = `≈${(effDepK / 100000).toFixed(2)}억↓`;
+    valDep.textContent = `≈${fmtEok(effDepK)}↓`;
     valDep.classList.add('dim');
   } else {
-    valDep.textContent = `${(maxDepMil / 100).toFixed(2)}억↓`;
+    valDep.textContent = `${fmtEok(maxDepMil * 1000)}↓`;
     valDep.classList.remove('dim');
     valMon.textContent = `≈${calcMonthly(maxDepMil * 1000, includeMgmt).toFixed(1)}만↓`;
     valMon.classList.add('dim');
