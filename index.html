@@ -159,6 +159,20 @@
   }
   .sl-val.dim { color: var(--sub); font-weight: 700; }
 
+  .budget-toggle { display: none; }
+  .conditions { border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px; }
+  .conditions summary { cursor: pointer; font-size: 12px; font-weight: 700; }
+  .condition-body { display: grid; gap: 9px; padding-top: 10px; font-size: 12px; }
+  .condition-body label { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .condition-body select { min-height: 36px; max-width: 65%; border: 1px solid var(--border); background: var(--surface); color: var(--fg); border-radius: 6px; padding: 4px 6px; font: inherit; }
+  .condition-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+  .condition-actions button { min-height: 32px; }
+  .filter-note { margin: 0; font-size: 11px; color: var(--sub); }
+  .cross-link { display: inline-block; color: var(--accent); font-size: 11px; text-decoration: none; margin-top: 3px; }
+  .representative { background: var(--new-soft); }
+  .type-table-scroll { overflow-x: auto; max-width: 100%; }
+  .type-table-scroll .mini-tbl { min-width: 480px; }
+
   /* Quick sort strip */
   .sort-bar {
     display: flex; align-items: center; gap: 5px;
@@ -223,10 +237,13 @@
     font-variant-numeric: tabular-nums; white-space: nowrap;
   }
 
+  .lrow-price, .lrow-meta { white-space: normal; overflow: visible; text-overflow: clip; }
+  .lrow-meta span { display: block; }
+
   /* Selected detail */
   .det { padding: 0 14px 26px; display: flex; flex-direction: column; gap: 11px; }
   .det-nav {
-    position: sticky; top: 58px; z-index: 15; background: var(--bg);
+    position: sticky; top: 83px; z-index: 15; background: var(--bg);
     padding: 8px 0; border-bottom: 1px solid var(--border);
     display: flex; justify-content: space-between; align-items: center; gap: 6px;
   }
@@ -632,7 +649,7 @@
       background: var(--bg); border: 0; cursor: pointer;
     }
     .sheet-grab span { width: 34px; height: 4px; border-radius: 999px; background: var(--border); display: block; }
-    .det-nav { top: 58px; }
+    .det-nav { top: 83px; }
     .sheet-toggle {
       display: inline-flex; align-items: center; justify-content: center; min-height: 36px;
       border: 1px solid var(--border); background: var(--surface); color: var(--fg);
@@ -640,6 +657,11 @@
     }
     .map-leg { bottom: 8px; left: 8px; padding: 3px 8px; font-size: 10px; }
     .sl-row { grid-template-columns: 40px 1fr 78px; }
+    .budget-toggle { display: block; min-height: 36px; width: 100%; text-align: left; padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--fg); font: inherit; font-size: 12px; font-weight: 700; }
+    .budget-box:not(.open) { display: none; }
+    .b-head { align-items: flex-start; flex-direction: column; }
+    .b-acts { flex-wrap: wrap; }
+    .conditions { padding: 6px 9px; }
   }
 </style>
 </head>
@@ -651,6 +673,7 @@
       <div class="d-title-wrap">
         <h1 class="d-title">제9차 미리내집 40곳</h1>
         <div class="d-sub">5억 미만 전체 · ’27.1.4~1.6 접수</div>
+        <a class="cross-link" href="https://boosap.github.io/happy-26-3-compare/">행복주택 지도 비교 ↗</a>
       </div>
       <div class="d-acts">
         <button type="button" class="hdr-btn" id="table-btn">
@@ -671,12 +694,13 @@
         </div>
         <span class="cnt-pill" id="cnt-pill">표시 40곳 · 317호</span>
       </div>
+      <button type="button" class="budget-toggle" id="budget-toggle" aria-expanded="false" aria-controls="budget-box">금액 전체 · 월부담 관리비 포함 ▾</button>
       <div class="budget-box" id="budget-box">
         <div class="b-head">
           <span class="b-title">예산 필터 <span style="font-weight:600;opacity:.8">(60%·연4% / 30%·2.73%)</span></span>
           <div class="b-acts">
             <button type="button" class="bpill" id="b-preset-100">월 100만</button>
-            <button type="button" class="bpill mgmt on" id="b-mgmt">관리비 15만</button>
+            <button type="button" class="bpill mgmt on" id="b-mgmt" aria-pressed="true">관리비 포함 15만</button>
             <button type="button" class="bpill reset" id="b-reset">초기화</button>
           </div>
         </div>
@@ -691,6 +715,18 @@
           <span class="sl-val" id="val-mon">전체 (~149만)</span>
         </div>
       </div>
+      <details class="conditions" id="advanced-conditions">
+        <summary id="condition-summary">상세 조건 · 균형 추천</summary>
+        <div class="condition-body">
+          <label for="commute-euljiro">을지로 통근 상한<select id="commute-euljiro"><option value="0">제한 없음</option><option value="45">45분 이내</option><option value="60">60분 이내</option></select></label>
+          <label for="commute-dogok">도곡 통근 상한<select id="commute-dogok"><option value="0">제한 없음</option><option value="45">45분 이내</option><option value="60">60분 이내</option></select></label>
+          <div class="condition-actions"><button type="button" class="bpill" data-commute-both="45">둘 다 45분 이내</button><button type="button" class="bpill" data-commute-both="60">둘 다 60분 이내</button></div>
+          <label for="recommend-mode">추천 모드<select id="recommend-mode"><option value="balance">균형</option><option value="commute">통근 우선</option><option value="area">면적 우선</option><option value="cost">비용 우선</option></select></label>
+          <p class="filter-note" id="score-weights"></p>
+          <p class="filter-note">평형별 채점 후 최고점 평형을 대표로 표시합니다. 동점이면 보증금이 낮은 평형이 대표입니다. 50㎡ 이상은 실제 전용면적 기준으로 49형과 구분합니다.</p>
+          <button type="button" class="bpill" id="all-reset">전체 필터 초기화</button>
+        </div>
+      </details>
       <div class="sort-bar" id="sort-bar"></div>
     </div>
     <div id="panel-body"></div>
@@ -702,7 +738,7 @@
       <button type="button" class="mpill" data-tf="new">신규</button>
       <button type="button" class="mpill" data-tf="re">재공급</button>
       <span class="mpill-sep" aria-hidden="true"></span>
-      <button type="button" class="mpill chip" data-chip="ge50">50㎡↑</button>
+      <button type="button" class="mpill chip" data-chip="ge50">전용 50㎡↑</button>
       <button type="button" class="mpill chip" data-chip="le85">합 85분↓</button>
     </div>
     <div class="map-leg" aria-hidden="true">
@@ -711,6 +747,7 @@
       <span style="opacity:.7">· 줌 인하면 점→금액핀</span>
     </div>
     <div id="map"></div>
+    <div id="map-unavailable" hidden role="status" style="position:absolute;top:51%;left:50%;transform:translate(-50%,-50%);width:92%;text-align:center;font-size:14px;line-height:1.7;color:var(--sub);pointer-events:none">지도를 불러오지 못했어요.<br>목록과 비교표는 계속 사용할 수 있어요.</div>
   </main>
 </div>
 
@@ -737,14 +774,15 @@
         <button type="button" class="tm-pill on" data-tm-tf="all">전체</button>
         <button type="button" class="tm-pill" data-tm-tf="new">신규</button>
         <button type="button" class="tm-pill" data-tm-tf="re">재공급</button>
-        <button type="button" class="tm-pill" data-tm-chip="ge50">50㎡↑</button>
+        <button type="button" class="tm-pill" data-tm-chip="ge50">전용 50㎡↑</button>
         <button type="button" class="tm-pill" data-tm-chip="le85">합 85분↓</button>
-        <button type="button" class="tm-pill mgmt on" data-tm-mgmt="1">관리비 15만</button>
+        <button type="button" class="tm-pill mgmt on" data-tm-mgmt="1">관리비 포함 15만</button>
+        <button type="button" class="tm-pill" id="tm-reset">전체 초기화</button>
         <button type="button" class="tm-close" id="tm-close" aria-label="표 닫기">✕</button>
       </div>
     </div>
     <div class="tm-wrap" id="tm-wrap"></div>
-    <div class="tm-foot">월 부담 = 60% 은행대출(연 4% 가정) + 30% SH 유예(연 2.73% 참고·2026년 기준) + 관리비(토글 15만) · 퇴거 시 실제 낸 70%만 반환 대상 · 과거 4~8차 경쟁률(아영이네 데이터랩 정리 참고) · 배점: 출퇴근40(환승×5분 보정)·면적·유형30·보증금30</div>
+    <div class="tm-foot" id="tm-foot">월 부담 = 60% 은행대출(연 4% 가정) + 30% SH 유예(연 2.73% 참고·2026년 기준) + 관리비(토글 15만) · 퇴거 시 실제 낸 70%만 반환 대상 · 과거 4~8차 경쟁률(아영이네 데이터랩 정리 참고) · 배점: 출퇴근40(환승×5분 보정)·면적·유형30·보증금30</div>
   </div>
 </div>
 
@@ -780,6 +818,14 @@ const SVG_ICONS = {
 let typeFilter = 'all';
 let filterGe50 = false;
 let filterLe85 = false;
+let commuteLimits = { euljiro: 0, dogok: 0 };
+let recommendMode = 'balance';
+const SCORE_MODES = {
+  balance: { label: '균형', commute: 40, space: 30, cost: 30 },
+  commute: { label: '통근 우선', commute: 60, space: 20, cost: 20 },
+  area: { label: '면적 우선', commute: 20, space: 60, cost: 20 },
+  cost: { label: '비용 우선', commute: 20, space: 20, cost: 60 }
+};
 let searchQuery = '';
 let includeMgmt = true;
 let budgetMode = 'dep'; // 'dep' | 'monthly'
@@ -894,15 +940,19 @@ function summarizeTypes(types, withMgmt) {
   };
 }
 
-function scoreItem(c, s) {
+function scoreItem(c, t) {
   const xferSum = (c.transit && c.transit.euljiro ? c.transit.euljiro.xfer : 0) + (c.transit && c.transit.dogok ? c.transit.dogok.xfer : 0);
   const effSum = c.sum + xferSum * 5;
   const commute = Math.max(4, Math.min(40, Math.round(40 - Math.max(0, effSum - 62) * 0.55)));
-  const areaPts = s.maxEx >= 80 ? 22 : s.maxEx >= 58 ? 19 : s.maxEx >= 49 ? 15 : s.maxEx >= 44 ? 11 : s.maxEx >= 36 ? 8 : 5;
+  const areaPts = t.ex >= 80 ? 22 : t.ex >= 58 ? 19 : t.ex >= 49 ? 15 : t.ex >= 44 ? 11 : t.ex >= 36 ? 8 : 5;
   const typePts = c.cat === 'new' ? 8 : 4;
   const space = areaPts + typePts;
-  const cost = s.minDepK <= 280000 ? 30 : s.minDepK <= 330000 ? 27 : s.minDepK <= 380000 ? 23 : s.minDepK <= 420000 ? 19 : s.minDepK <= 460000 ? 14 : 10;
-  return { commute, xferSum, effSum, space, areaPts, typePts, cost, total: commute + space + cost };
+  const cost = t.dep <= 280000 ? 30 : t.dep <= 330000 ? 27 : t.dep <= 380000 ? 23 : t.dep <= 420000 ? 19 : t.dep <= 460000 ? 14 : 10;
+  const w = SCORE_MODES[recommendMode];
+  const scaledCommute = Math.round(commute / 40 * w.commute);
+  const scaledSpace = Math.round(space / 30 * w.space);
+  const scaledCost = Math.round(cost / 30 * w.cost);
+  return { commute: scaledCommute, xferSum, effSum, space: scaledSpace, areaPts, typePts, cost: scaledCost, total: scaledCommute + scaledSpace + scaledCost };
 }
 
 function getVisible() {
@@ -912,12 +962,19 @@ function getVisible() {
   for (const c of ITEMS) {
     if (typeFilter !== 'all' && c.cat !== typeFilter) continue;
     if (filterLe85 && c.sum > 85) continue;
+    if (commuteLimits.euljiro && c.nam > commuteLimits.euljiro) continue;
+    if (commuteLimits.dogok && c.dogok > commuteLimits.dogok) continue;
     if (q && !c.name.toLowerCase().includes(q) && !c.gu.toLowerCase().includes(q) && !c.addr.toLowerCase().includes(q)) continue;
     const matchedTypes = c.types.filter(t => t.dep <= effMaxDepK && (!filterGe50 || t.ex >= 50));
     if (!matchedTypes.length) continue;
-    const sm = summarizeTypes(matchedTypes, includeMgmt);
-    const sc = scoreItem(c, sm);
-    out.push({ ...c, matchedTypes, sm, sc });
+    const scoredTypes = matchedTypes.map(t => ({ type: t, score: scoreItem(c, t) }))
+      .sort((a, b) => (b.score.total - a.score.total) || (a.type.dep - b.type.dep) || (b.type.ex - a.type.ex));
+    const representative = scoredTypes[0].type;
+    const sm = summarizeTypes([representative], includeMgmt);
+    sm.count = matchedTypes.reduce((n, t) => n + t.u, 0);
+    sm.pinBot = `월${Math.round(sm.monMin)}만 · ${representative.ex}㎡`;
+    const sc = scoredTypes[0].score;
+    out.push({ ...c, matchedTypes, scoredTypes, representative, sm, sc });
   }
   return out.sort((a, b) => (b.sc.total - a.sc.total) || (b.sm.count - a.sm.count) || (a.sm.minDepK - b.sm.minDepK));
 }
@@ -976,7 +1033,15 @@ function syncBudgetUI() {
   btnMgmt.classList.toggle('on', includeMgmt);
   btn100.classList.toggle('on', budgetMode === 'monthly' && maxMonthlyMan === 100);
   btnReset.classList.toggle('show', filtered);
-  document.querySelectorAll('[data-tm-mgmt]').forEach(el => el.classList.toggle('on', includeMgmt));
+  btnMgmt.textContent = includeMgmt ? '관리비 포함 15만' : '관리비 제외';
+  btnMgmt.setAttribute('aria-pressed', String(includeMgmt));
+  const budgetToggle = document.getElementById('budget-toggle');
+  budgetToggle.textContent = `금액 ${filtered ? fmtEok(effDepK) + ' 이하' : '전체'} · 월부담 ${includeMgmt ? '관리비 포함' : '이자만'} ${budgetToggle.getAttribute('aria-expanded') === 'true' ? '▴' : '▾'}`;
+  document.querySelectorAll('[data-tm-mgmt]').forEach(el => {
+    el.classList.toggle('on', includeMgmt);
+    el.textContent = includeMgmt ? '관리비 포함 15만' : '관리비 제외';
+    el.setAttribute('aria-pressed', String(includeMgmt));
+  });
 }
 
 // Safe Kakao Maps setup
@@ -1356,7 +1421,7 @@ function renderMap(list) {
   if (legEl) {
     legEl.innerHTML = selectedId
       ? '<span style="opacity:.85">경로 클릭 시 집중 · 빈 곳 누르면 해제</span>'
-      : '<span class="leg-i"><i class="leg-d new"></i>신규</span><span class="leg-i"><i class="leg-d re"></i>재공급</span><span style="opacity:.7">줌 인→금액핀</span>';
+      : `<span class="leg-i"><i class="leg-d new"></i>신규</span><span class="leg-i"><i class="leg-d re"></i>재공급</span><span>월 ${includeMgmt ? '관리비 포함' : '이자만'} · 대표 전용면적</span>`;
   }
   renderActiveStation();
 }
@@ -1595,7 +1660,7 @@ function renderPanel(list) {
     }
 
     const sorted = getSortedList(list);
-    const monTag = includeMgmt ? '관15' : '이자';
+    const monTag = includeMgmt ? '관리비 포함' : '이자만';
     body.innerHTML = `<div class="list-wrap">${sorted.map(c => {
       const rk = getRankInfo(list, c);
       const badgeCat = c.cat === 'new' ? '신규' : '재공급';
@@ -1605,7 +1670,7 @@ function renderPanel(list) {
         <button type="button" class="lrow" data-id="${c.id}">
           <div class="lrow-badge ${c.cat}">
             <span class="lb-cat">${badgeCat}</span>
-            <span class="lb-py">${Math.round(c.sm.maxEx)}㎡</span>
+            <span class="lb-py">${c.representative.ac}형</span>
           </div>
           <div class="lrow-main">
             <div class="lrow-top">
@@ -1614,7 +1679,7 @@ function renderPanel(list) {
               <span class="tbadge ${badgeCls}">${badgeShort}</span>
             </div>
             <div class="lrow-price">${c.sm.depRangeEok} <span>· 월 ${c.sm.monRange} (${monTag})</span></div>
-            <div class="lrow-meta">${escHtml(c.gu)} · ${c.sm.pyRange} · ${c.sm.count}호 · 을지${c.nam}·도곡${c.dogok}분</div>
+            <div class="lrow-meta">${escHtml(c.gu)} · 전용 ${c.representative.ex}㎡ · ${supplyLabel(c)} ${c.sm.count}호<span>을지로 ${c.nam}분 · 도곡 ${c.dogok}분</span></div>
           </div>
           <span class="lrow-score">${c.sc.total}점</span>
         </button>`;
@@ -1638,9 +1703,9 @@ function renderPanel(list) {
     : `<a class="btn-ghost" href="${NOTICE.url}" target="_blank" rel="noopener">SH 공고 ↗</a>`;
   const catLabel = sel.cat === 'new' ? '신규' : '재공급';
   const scoreBars = [
-    ['출퇴근', sel.sc.commute, 40],
-    ['면적·유형', sel.sc.space, 30],
-    ['보증금', sel.sc.cost, 30]
+    ['출퇴근', sel.sc.commute, SCORE_MODES[recommendMode].commute],
+    ['면적·유형', sel.sc.space, SCORE_MODES[recommendMode].space],
+    ['보증금', sel.sc.cost, SCORE_MODES[recommendMode].cost]
   ].map(([lbl, val, max]) => `
     <div class="sb-row">
       <span class="sb-lbl">${lbl}</span>
@@ -1652,16 +1717,20 @@ function renderPanel(list) {
   const budgetActive = isBudgetFiltered();
   const typesRows = sel.types.map(t => {
     const over = budgetActive && t.dep > effDepK;
+    const areaExcluded = filterGe50 && t.ex < 50;
+    const representative = t === sel.representative;
+    const typeScore = scoreItem(sel, t);
     const mp = calcMonthlyParts(t.dep, includeMgmt);
     const priSub = t.pri > 0 ? `<span class="m-sub">우선 ${t.pri}호</span>` : '';
     const pctSub = t.pct > 0 ? `<span class="m-sub">직전 +${t.pct}%</span>` : '';
     return `
-      <tr class="${over ? 'over-budget' : ''}">
-        <td><b>${t.ac}㎡</b>${over ? '<span class="over-tag">예산초과</span>' : ''}<span class="m-sub">${t.py.toFixed(1)}평 · 계약 ${t.sp.toFixed(0)}㎡</span></td>
+      <tr class="${over || areaExcluded ? 'over-budget' : ''} ${representative ? 'representative' : ''}">
+        <td><b>${t.ac}형</b>${representative ? '<span class="m-sub">대표 평형</span>' : ''}${over ? '<span class="over-tag">예산초과</span>' : ''}${areaExcluded ? '<span class="over-tag">50㎡ 미만</span>' : ''}<span class="m-sub">전용 ${t.ex}㎡ · ${t.py.toFixed(1)}평</span><span class="m-sub">계약 ${t.sp.toFixed(0)}㎡</span></td>
         <td>${t.u}호${priSub}</td>
         <td><b>${fmtEok(t.dep)}</b>${pctSub}</td>
         <td><b>${fmtEok(t.dep * 0.7)}</b><span class="m-sub">계약 ${fmtMan(t.dep * 0.1)}</span></td>
-        <td><b>${fmtMan1(mp.totalMan)}</b><span class="m-sub">${includeMgmt ? '+관15' : '이자만'}</span></td>
+        <td><b>${fmtMan1(mp.totalMan)}</b><span class="m-sub">${includeMgmt ? '관리비 포함' : '이자만'}</span></td>
+        <td><b>${typeScore.total}점</b><span class="m-sub">출${typeScore.commute}·면${typeScore.space}·비${typeScore.cost}</span></td>
       </tr>`;
   }).join('');
 
@@ -1693,7 +1762,7 @@ function renderPanel(list) {
 
   const noteHtml = sel.note ? `<div class="det-note">${escHtml(sel.note)}</div>` : '';
   const monKpiTitle = includeMgmt ? '월 부담 (관리비 15만 포함)' : '월 부담 (이자만)';
-  const monKpiSub = `은행 ${sel.sm.bankRange} + SH유예 ${sel.sm.shRange}${includeMgmt ? ' + 관15' : ''}`;
+  const monKpiSub = `은행 ${sel.sm.bankRange} + SH유예 ${sel.sm.shRange}${includeMgmt ? ' + 관리비 15만 (합계에 포함)' : ''}`;
 
   body.innerHTML = `
     <div class="det">
@@ -1716,6 +1785,7 @@ function renderPanel(list) {
           <h2 class="det-name">${escHtml(sel.name)}</h2>
           <div class="det-sub">${escHtml(sel.addr)}</div>
           ${noteHtml}
+          ${sel.moveIn.includes('예비') ? '<div class="det-note">예비 입주자 모집 · 공가 발생 후 예비 순번에 따라 입주</div>' : ''}
         </div>
         <div class="det-score"><b>${sel.sc.total}</b>점</div>
       </div>
@@ -1723,20 +1793,21 @@ function renderPanel(list) {
       <div id="media-slot"></div>
 
       <div class="g2">
-        <div class="st"><div class="st-l">전세보증금</div><div class="st-v">${sel.sm.depRangeEok}</div><div class="st-s">계약 10% ${sel.sm.downRange} · 대출 60% ${sel.sm.loan60Range}</div></div>
+        <div class="st"><div class="st-l">대표 ${sel.representative.ac}형 · 전세보증금</div><div class="st-v">${sel.sm.depRangeEok}</div><div class="st-s">계약 10% ${sel.sm.downRange} · 대출 60% ${sel.sm.loan60Range}</div></div>
         <div class="st"><div class="st-l">${monKpiTitle}</div><div class="st-v">${sel.sm.monRange}</div><div class="st-s">${monKpiSub}</div></div>
-        <div class="st"><div class="st-l">전용 평수 · 호수</div><div class="st-v">${sel.sm.pyRange}</div><div class="st-s">총 ${sel.sm.count}호 · ${sel.moveIn}</div></div>
+        <div class="st"><div class="st-l">대표 전용면적 · ${supplyLabel(sel)}</div><div class="st-v">${sel.representative.ex}㎡</div><div class="st-s">${sel.sm.pyRange} · 조건 내 ${sel.sm.count}호 · ${sel.moveIn}</div></div>
         <div class="st"><div class="st-l">출퇴근 (평일 08시)</div><div class="st-v">을지 ${sel.nam} · 도곡 ${sel.dogok}분</div><div class="st-s">합 ${sel.sum}분 · 대중교통 편도</div></div>
       </div>
 
       <div class="sec-box">
-        <div class="sec-title"><span>5억 미만 공급 평형</span><span class="sec-hint">일반공급 · 70% 입주 / 30% 유예</span></div>
-        <table class="mini-tbl">
-          <thead><tr><th>전용</th><th>호수</th><th>전세금</th><th>입주 70%</th><th>월 부담</th></tr></thead>
+        <div class="sec-title"><span>5억 미만 전체 평형 · 개별 점수</span><span class="sec-hint">${supplyLabel(sel)} · 최고점 평형 대표</span></div>
+        <div class="type-table-scroll"><table class="mini-tbl">
+          <thead><tr><th>전용</th><th>호수</th><th>전세금</th><th>입주 70%</th><th>월 부담</th><th>점수</th></tr></thead>
           <tbody>${typesRows}</tbody>
-        </table>
+        </table></div>
       </div>
 
+      <housing-budget data-plan="mirinae" data-area="${sel.representative.ex}" data-deposit="${sel.representative.dep}" data-fee="${includeMgmt ? MGMT_FEE : 0}"></housing-budget>
       ${histBoxHtml}
 
       <div class="route-box">
@@ -1756,9 +1827,9 @@ function renderPanel(list) {
         <summary>더보기 (SH 30% 유예 구조 · 배점 · 자격·일정)</summary>
         <div class="more-body">
           <div class="sb-list">${scoreBars}</div>
-          <div><b>월 부담 가정:</b> 자기자금 10% + 은행 전세대출 60%(연 4% 가정) + SH 30% 유예(연 2.73% 참고, 2026년 기준·2027년 적용금리 미확인) + 관리비 별도(토글 15만)</div>
+          <div><b>월 부담 가정:</b> 자기자금 10% + 은행 전세대출 60%(연 4% 가정) + SH 30% 유예(연 2.73% 참고, 2026년 기준·2027년 적용금리 미확인) + ${includeMgmt ? '표시된 월 부담에 관리비 추정 15만 포함' : '관리비 제외 선택 중 · 표시된 월 부담은 이자만'}</div>
           <div><b>SH 30% 납부유예:</b> 계약 10% + 입주 60%(총 70%)만 납부하고 나머지 30%는 거주 중 매달 SH에 유예이자를 납부(원금 차감 없음). 퇴거 시 유예 30%를 따로 내는 게 아니라 실제 낸 보증금 70%만 반환 대상(대출 상환).</div>
-          <div class="ref-callout"><b>참고 기준:</b> 총보증금 3억 → 이자 80.5만(관15 포함 95.5만) · 월 100만 기준 → 이자만 약 3.73억 / 관15 포함 약 3.17억</div>
+          <div class="ref-callout"><b>참고 기준:</b> 총보증금 3억 → 이자 80.5만(관리비 15만 포함 95.5만) · 월 100만 기준 → 이자만 약 3.73억 / 관리비 15만 포함 약 3.17억</div>
           <div><b>1~9차 경쟁률·가점 핵심 (데이터랩 참고):</b>
             <ul>
               <li>4~7차 당첨컷 95.1%가 10점 만점(76.4% 추첨) · 10점 = 서울 연속 10년(5점) + 청약 120회(5점), 부부 합산 가능</li>
@@ -1864,7 +1935,7 @@ function renderTableModal() {
     return `<th class="${k === 'name' ? 'sticky-col' : ''}"><button type="button" class="th-btn ${on ? 'on' : ''}" data-sk="${k}">${lbl}${arrow}</button></th>`;
   }).join('') + '<th><span class="th-stat">점수 (출·면·비)</span></th>';
 
-  const monSub = includeMgmt ? '관15 포함' : '이자만';
+  const monSub = includeMgmt ? '관리비 15만 포함' : '이자만';
   const rowsHtml = sorted.map(c => {
     const rk = getRankInfo(list, c);
     return `
@@ -1877,9 +1948,9 @@ function renderTableModal() {
         <td><b>${c.sm.depRangeEok}</b><span class="tc-sub">계약 ${c.sm.downRange}</span></td>
         <td>${c.sm.split70Eok}</td>
         <td><b>${c.sm.monRange}</b><span class="tc-sub">${monSub}</span></td>
-        <td><b>${c.sm.count}호</b><span class="tc-sub">${c.subcat}</span></td>
+        <td><b>${c.sm.count}호</b><span class="tc-sub">${supplyLabel(c)} · ${c.subcat}</span></td>
         <td>${c.latestRate ? `<b>${fmtRate(c.latestRate.rate)}</b><span class="tc-sub">${c.latestRate.r}차</span>` : `<span style="color:var(--sub)">–</span><span class="tc-sub">이력없음</span>`}</td>
-        <td><b>${c.sm.pyRange}</b><span class="tc-sub">${c.matchedTypes.map(t => t.ac + '㎡').join('/')}</span></td>
+        <td><b>${c.sm.pyRange}</b><span class="tc-sub">대표 ${c.representative.ac}형 · ${c.representative.ex}㎡</span></td>
         <td><b>${c.nam}분</b></td>
         <td><b>${c.dogok}분</b></td>
         <td><b>${c.sum}분</b></td>
@@ -1924,8 +1995,12 @@ function resetBudgetOnly() {
 }
 
 function resetAllFilters() {
+  includeMgmt = true;
   const b = monthlyRangeBounds(includeMgmt);
   typeFilter = 'all'; filterGe50 = false; filterLe85 = false; searchQuery = '';
+  commuteLimits = { euljiro: 0, dogok: 0 }; recommendMode = 'balance';
+  listSort = 'total'; tmSort = { key: 'total', dir: 'desc' };
+  selectedId = null; hoveredId = null; routeFocus = 'both';
   budgetMode = 'dep'; maxDepMil = 500; maxMonthlyMan = b.max;
   document.getElementById('q-search').value = '';
   document.getElementById('q-clear').classList.remove('show');
@@ -2004,12 +2079,47 @@ function toggleMobileSheet() {
 
 function update(resetZoom) {
   const list = getVisible();
+  if (selectedId && !list.some(c => c.id === selectedId)) { selectedId = null; routeFocus = 'both'; }
+  syncFilterUI();
+  syncConditionUI();
   renderPanel(list);
   if (map && resetZoom) applyBounds(list);
   renderMap(list);
+  if (tmOpen) renderTableModal();
+}
+
+function supplyLabel(c) { return c.moveIn.includes('예비') ? '예비 모집' : '공급'; }
+function syncConditionUI() {
+  const w = SCORE_MODES[recommendMode];
+  document.getElementById('recommend-mode').value = recommendMode;
+  document.getElementById('commute-euljiro').value = String(commuteLimits.euljiro);
+  document.getElementById('commute-dogok').value = String(commuteLimits.dogok);
+  const limits = [commuteLimits.euljiro ? `을지 ${commuteLimits.euljiro}분` : '', commuteLimits.dogok ? `도곡 ${commuteLimits.dogok}분` : ''].filter(Boolean);
+  document.getElementById('condition-summary').textContent = `상세 조건 · ${w.label}${limits.length ? ' · ' + limits.join('/') : ''}`;
+  const weights = `출퇴근 ${w.commute} · 면적·유형 ${w.space} · 비용 ${w.cost} = 100점`;
+  document.getElementById('score-weights').textContent = weights;
+  document.getElementById('tm-foot').textContent = `목록·지도·표는 조건 내 최고점 평형 기준 · ${w.label}: ${weights} · 출퇴근 환승당 5분 보정 · 월 부담 = 은행 60%(연 4%) + SH 유예 30%(연 2.73%, 2026년 참고) 이자${includeMgmt ? ' + 관리비 추정 15만 포함' : ' (관리비 제외)'} · 예비 모집은 공가 발생 후 순차 입주`;
+  document.querySelectorAll('[data-commute-both]').forEach(b => {
+    const on = commuteLimits.euljiro === Number(b.dataset.commuteBoth) && commuteLimits.dogok === Number(b.dataset.commuteBoth);
+    b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
+  });
 }
 
 // Event bindings
+document.getElementById('budget-toggle').addEventListener('click', () => {
+  const open = document.getElementById('budget-box').classList.toggle('open');
+  document.getElementById('budget-toggle').setAttribute('aria-expanded', String(open));
+  syncBudgetUI();
+});
+document.getElementById('recommend-mode').addEventListener('change', e => { recommendMode = e.target.value; update(true); });
+for (const key of ['euljiro', 'dogok']) {
+  document.getElementById(`commute-${key}`).addEventListener('change', e => { commuteLimits[key] = Number(e.target.value); update(true); });
+}
+document.querySelectorAll('[data-commute-both]').forEach(b => b.addEventListener('click', () => {
+  commuteLimits = { euljiro: Number(b.dataset.commuteBoth), dogok: Number(b.dataset.commuteBoth) }; update(true);
+}));
+document.getElementById('all-reset').addEventListener('click', resetAllFilters);
+document.getElementById('tm-reset').addEventListener('click', resetAllFilters);
 document.querySelectorAll('#map-bar [data-tf]').forEach(btn => {
   btn.addEventListener('click', () => syncTypeFilter(btn.dataset.tf));
 });
@@ -2105,13 +2215,21 @@ document.addEventListener('keydown', (e) => {
   if (tmOpen && e.key === 'Escape') { tmOpen = false; renderTableModal(); }
 });
 
+syncConditionUI();
 renderPanel(getVisible());
+setTimeout(() => {
+  const notice = document.getElementById('map-unavailable');
+  if (notice && !map) notice.hidden = false;
+}, 3500);
 if (typeof kakao !== 'undefined' && kakao.maps) {
   kakao.maps.load(() => {
     initMap();
+    if (map) document.getElementById("map-unavailable")?.remove();
     update(true);
   });
 }
 </script>
+<script src="./budget.js"></script>
+<script src="./shortlist.js"></script>
 </body>
 </html>
